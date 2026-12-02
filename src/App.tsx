@@ -353,12 +353,12 @@ export default function App() {
     setGoogleSigningIn(true);
     try {
       const signedInUser = await signInWithGoogle();
-      const session = await connectUserSessionToApi(signedInUser, true);
+      const session = await connectUserSessionToApi(signedInUser, true).catch(() => null);
       const label = signedInUser.displayName || signedInUser.email || 'Google account';
       setStatusNotice(
-        session.geminiConfigured
+        session?.geminiConfigured
           ? `Connected ${label} — Gemini AI & cloud gallery ready.`
-          : `Connected ${label} API session. Add GEMINI_API_KEY in AI Studio Settings > Secrets to enable AI generation.`
+          : `Signed in as ${label} — Firebase cloud gallery & sync ready.`
       );
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Google sign-in failed.');

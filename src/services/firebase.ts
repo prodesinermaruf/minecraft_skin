@@ -27,12 +27,14 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { formatFirebaseAuthError } from '../shared/authErrors';
 import type { MinecraftModelType, SkinStyleType } from '../shared/minecraftSkin';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export enum OperationType {
   CREATE = 'create',
@@ -252,14 +254,8 @@ export async function signInWithGoogle(): Promise<User> {
     const cred = await signInWithPopup(auth, googleProvider);
     return cred.user;
   } catch (err) {
-    const code = (err as { code?: string })?.code || '';
-    if (code === 'auth/popup-blocked') {
-      throw new Error('Browser blocked the Google sign-in popup. Please allow popups and try again.');
-    }
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-      throw new Error('Google sign-in popup was closed before completing.');
-    }
-    throw err;
+    const host = typeof window !== 'undefined' ? window.location.hostname : '';
+    throw new Error(formatFirebaseAuthError(err, host, firebaseConfig.projectId));
   }
 }
 
@@ -268,17 +264,35 @@ export async function registerWithEmail(
   password: string,
   displayName: string
 ): Promise<User> {
-  const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  if (displayName.trim()) {
-    await updateProfile(cred.user, { displayName: displayName.trim().slice(0, 50) });
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+    if (displayName.trim()) {
+      await updateProfile(cred.user, { displayName: displayName.trim().slice(0, 50) });
+    }
+    await sendEmailVerification(cred.user);
+    return cred.user;
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code || '';
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      throw new Error(formatFirebaseAuthError(err, host, firebaseConfig.projectId));
+    }
+    throw err;
   }
-  await sendEmailVerification(cred.user);
-  return cred.user;
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<User> {
-  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
-  return cred.user;
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+    return cred.user;
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code || '';
+    if (code === 'auth/unauthorized-domain') {
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
+      throw new Error(formatFirebaseAuthError(err, host, firebaseConfig.projectId));
+    }
+    throw err;
+  }
 }
 
 export async function logoutUser(): Promise<void> {

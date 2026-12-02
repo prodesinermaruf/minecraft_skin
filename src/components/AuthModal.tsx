@@ -39,12 +39,12 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
     setLoading(true);
     try {
       const signedInUser = await signInWithGoogle();
-      const session = await connectUserSessionToApi(signedInUser, true);
+      const session = await connectUserSessionToApi(signedInUser, true).catch(() => null);
       const label = signedInUser.displayName || signedInUser.email || 'Google account';
       onSuccess(
-        session.geminiConfigured
+        session?.geminiConfigured
           ? `Signed in with ${label} — Gemini AI & cloud gallery ready.`
-          : `Signed in with ${label}. Add GEMINI_API_KEY in AI Studio Settings > Secrets to enable AI generation.`
+          : `Signed in with ${label} — Firebase cloud gallery & sync ready.`
       );
       onClose();
     } catch (err) {
@@ -75,8 +75,12 @@ export function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
         if (!user.emailVerified) {
           setInfo('Please verify your email address via the link sent to your inbox before syncing cloud skins.');
         } else {
-          await connectUserSessionToApi(user).catch(() => null);
-          onSuccess('Signed in and connected API session.');
+          const session = await connectUserSessionToApi(user).catch(() => null);
+          onSuccess(
+            session
+              ? 'Signed in and connected API session.'
+              : 'Signed in — Firebase cloud gallery & sync ready.'
+          );
           onClose();
         }
       }
