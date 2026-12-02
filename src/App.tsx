@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import type { User } from 'firebase/auth';
 import {
   BookOpen,
@@ -1846,6 +1847,7 @@ export default function App() {
           skinName={skinName}
         />
       </div>
+      <SpeedInsights />
     </ErrorBoundary>
   );
 }
