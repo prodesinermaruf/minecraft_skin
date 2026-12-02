@@ -1,0 +1,169 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidModelType(modelType) {
+      return modelType in ['classic', 'slim'];
+    }
+
+    function isValidSkinStyle(skinStyle) {
+      return skinStyle in ['original', 'realistic', 'anime', 'futuristic', 'robot', 'fantasy', 'custom'];
+    }
+
+    function isValidPngDataUrl(url) {
+      return url is string && url.size() >= 22 && url.size() <= 32768 && url.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$');
+    }
+
+    function isValidPalette(palette) {
+      return palette is list && palette.size() >= 1 && palette.size() <= 16 && palette[0] is string && palette[0].size() <= 16;
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.keys().hasAll(['ownerId', 'defaultModel', 'defaultStyle', 'defaultDetailLevel', 'autoRemoveBg', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'defaultModel', 'defaultStyle', 'defaultDetailLevel', 'autoRemoveBg', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.defaultModel is string
+        && isValidModelType(data.defaultModel)
+        && data.defaultStyle is string
+        && isValidSkinStyle(data.defaultStyle)
+        && data.defaultDetailLevel is number
+        && data.defaultDetailLevel >= 1
+        && data.defaultDetailLevel <= 3
+        && data.autoRemoveBg is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedSkin(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'modelType', 'skinStyle', 'pngDataUrl', 'characterType', 'analysisSummary', 'palette', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'modelType', 'skinStyle', 'pngDataUrl', 'characterType', 'analysisSummary', 'palette', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.modelType is string
+        && isValidModelType(data.modelType)
+        && data.skinStyle is string
+        && isValidSkinStyle(data.skinStyle)
+        && isValidPngDataUrl(data.pngDataUrl)
+        && data.characterType is string
+        && data.characterType.size() >= 1
+        && data.characterType.size() <= 64
+        && data.analysisSummary is string
+        && data.analysisSummary.size() >= 1
+        && data.analysisSummary.size() <= 400
+        && isValidPalette(data.palette)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHistoryEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'skinName', 'actionType', 'prompt', 'modelType', 'skinStyle', 'pngDataUrl', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'skinName', 'actionType', 'prompt', 'modelType', 'skinStyle', 'pngDataUrl', 'createdAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.skinName is string
+        && data.skinName.size() >= 1
+        && data.skinName.size() <= 80
+        && data.actionType is string
+        && data.actionType in ['generate', 'edit']
+        && data.prompt is string
+        && data.prompt.size() >= 1
+        && data.prompt.size() <= 240
+        && data.modelType is string
+        && isValidModelType(data.modelType)
+        && data.skinStyle is string
+        && isValidSkinStyle(data.skinStyle)
+        && isValidPngDataUrl(data.pngDataUrl)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPreferences(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserPreferences(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['defaultModel', 'defaultStyle', 'defaultDetailLevel', 'autoRemoveBg', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /skins/{skinId} {
+        allow get: if isValidId(userId) && isValidId(skinId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(skinId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidSavedSkin(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(skinId)
+          && isOwner(userId)
+          && isValidSavedSkin(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'modelType', 'skinStyle', 'pngDataUrl', 'characterType', 'analysisSummary', 'palette', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(skinId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /history/{historyId} {
+        allow get: if isValidId(userId) && isValidId(historyId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(historyId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidHistoryEntry(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(historyId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

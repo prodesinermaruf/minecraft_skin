@@ -1,0 +1,6 @@
+{
+  "name": "SKINFORGE AI",
+  "description": "Convert any character image into a validated 64x64 Minecraft skin with Gemini AI, interactive Three.js 3D preview, AI text editing, and cloud gallery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
