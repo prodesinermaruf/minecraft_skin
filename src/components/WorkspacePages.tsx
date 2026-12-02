@@ -78,9 +78,20 @@ export function HomeView({
     <div className="max-w-6xl mx-auto px-6 py-10 space-y-12">
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-5">
-          <p className="text-xs font-medium text-[#3B82F6]">
-            Image to 64×64 Minecraft Skin Studio
-          </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/src/assets/images/skinforge_logo_1796211624476.jpg"
+              alt="SKINFORGE AI emblem"
+              referrerPolicy="no-referrer"
+              className="w-10 h-10 rounded-xl object-cover border border-white/15 shrink-0"
+            />
+            <div>
+              <p className="text-xs font-bold tracking-wide text-[#F9FAFB]">SKINFORGE AI</p>
+              <p className="text-xs font-medium text-[#3B82F6]">
+                Image to 64×64 Minecraft Skin Studio
+              </p>
+            </div>
+          </div>
           <h1
             className="text-3xl sm:text-5xl font-bold tracking-tight text-[#F9FAFB] leading-[1.12]"
             style={{ textWrap: 'balance' }}

@@ -862,9 +862,15 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('home')}
-              className="font-display text-base font-bold tracking-tight text-[#F9FAFB] whitespace-nowrap shrink-0"
+              className="flex items-center gap-2.5 font-display text-base font-bold tracking-tight text-[#F9FAFB] whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
             >
-              SKINFORGE AI
+              <img
+                src="/src/assets/images/skinforge_logo_1796211624476.jpg"
+                alt="SKINFORGE AI logo"
+                referrerPolicy="no-referrer"
+                className="w-8 h-8 rounded-lg object-cover border border-white/15 shrink-0"
+              />
+              <span>SKINFORGE AI</span>
             </button>
           </div>
 
