@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatFirebaseAuthError } from './authErrors';
+import { formatFirebaseAuthError, getSkinCreationAuthError } from './authErrors';
 
 test('formatFirebaseAuthError explains auth/unauthorized-domain with hostname and projectId', () => {
   const msg = formatFirebaseAuthError(
@@ -22,4 +22,9 @@ test('formatFirebaseAuthError handles popup-blocked and closed popups', () => {
     formatFirebaseAuthError({ code: 'auth/popup-closed-by-user' }, 'localhost', 'proj'),
     /closed before completing/i
   );
+});
+
+test('getSkinCreationAuthError blocks skin creation when unauthenticated and allows authenticated users', () => {
+  assert.match(getSkinCreationAuthError(false) || '', /sign in required/i);
+  assert.equal(getSkinCreationAuthError(true), null);
 });

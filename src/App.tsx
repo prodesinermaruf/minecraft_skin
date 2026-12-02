@@ -7,6 +7,7 @@ import {
   Download,
   Eraser,
   Layers,
+  Lock,
   Menu,
   Play,
   RefreshCw,
@@ -66,6 +67,7 @@ import {
   generateLocalMinecraftSkin,
   type SkinEngineMode,
 } from './shared/localSkinEngine';
+import { getSkinCreationAuthError } from './shared/authErrors';
 import {
   createStarterMannequin,
   fetchUrlToLoadedImage,
@@ -539,6 +541,12 @@ export default function App() {
   };
 
   const handleGenerateSkin = async () => {
+    const authError = getSkinCreationAuthError(Boolean(user));
+    if (authError) {
+      setErrorMessage(authError);
+      setAuthModalOpen(true);
+      return;
+    }
     if (!processedImageUrl) {
       setErrorMessage('Please upload or select a character image first.');
       return;
@@ -662,6 +670,12 @@ export default function App() {
   };
 
   const handleApplyAiEdit = async (commandOverride?: string) => {
+    const authError = getSkinCreationAuthError(Boolean(user));
+    if (authError) {
+      setErrorMessage(authError);
+      setAuthModalOpen(true);
+      return;
+    }
     const cmd = (commandOverride ?? editPrompt).trim();
     if (cmd.length < 2) {
       setErrorMessage('Enter an editing instruction (for example: "Change clothes to black armor").');
@@ -1275,14 +1289,30 @@ export default function App() {
                       </div>
                     </section>
 
+                    {!user && (
+                      <div className="rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-[11px] text-amber-200 flex items-center gap-2">
+                        <Lock className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+                        <span>Sign in with Google or email to generate skins.</span>
+                      </div>
+                    )}
+
                     <button
                       type="button"
-                      disabled={isGenerating || !processedImageUrl}
+                      disabled={isGenerating || (Boolean(user) && !processedImageUrl)}
                       onClick={handleGenerateSkin}
                       className="w-full py-2.5 px-4 bg-[#3B82F6] hover:bg-blue-500 disabled:bg-[#3B82F6]/40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors"
                     >
-                      <Sparkles className="w-4 h-4" />
-                      <span>{isGenerating ? 'Forging Skin...' : 'Generate Minecraft Skin'}</span>
+                      {!user ? (
+                        <>
+                          <Lock className="w-4 h-4" />
+                          <span>Sign in to Generate Skin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4" />
+                          <span>{isGenerating ? 'Forging Skin...' : 'Generate Minecraft Skin'}</span>
+                        </>
+                      )}
                     </button>
                   </>
                 ) : (
@@ -1589,11 +1619,12 @@ export default function App() {
 
                   <button
                     type="button"
-                    disabled={isEditing || isGenerating || editPrompt.trim().length < 2}
+                    disabled={isEditing || isGenerating || (Boolean(user) && editPrompt.trim().length < 2)}
                     onClick={() => void handleApplyAiEdit()}
-                    className="w-full py-2 px-3 bg-[#3B82F6] hover:bg-blue-500 disabled:bg-[#3B82F6]/40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg transition-colors"
+                    className="w-full py-2 px-3 bg-[#3B82F6] hover:bg-blue-500 disabled:bg-[#3B82F6]/40 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg transition-colors flex items-center justify-center gap-1.5"
                   >
-                    {isEditing ? 'Applying Edit...' : 'Apply AI Edit'}
+                    {!user && <Lock className="w-3.5 h-3.5" />}
+                    <span>{!user ? 'Sign in to Apply AI Edit' : isEditing ? 'Applying Edit...' : 'Apply AI Edit'}</span>
                   </button>
 
                   <div className="space-y-1.5 pt-1">
@@ -1683,7 +1714,7 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      disabled={!processedImageUrl || isGenerating || isEditing}
+                      disabled={!user || !processedImageUrl || isGenerating || isEditing}
                       onClick={handleGenerateSkin}
                       className="py-2 px-3 rounded-lg bg-[#182235] hover:bg-[#1f2c44] disabled:opacity-40 border border-white/10 text-xs font-medium text-white flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >

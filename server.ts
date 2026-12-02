@@ -61,7 +61,7 @@ async function requireAuthMiddleware(
   try {
     const user = await verifyBearerToken(req.headers.authorization);
     if (!user) {
-      res.status(401).json({ error: 'Sign in with Google to connect your API session.' });
+      res.status(401).json({ error: 'Please sign in with Google or email to continue.' });
       return;
     }
     req.apiUser = user;
@@ -125,7 +125,7 @@ app.post('/api/auth/session', requireAuthMiddleware, handleSessionConnect);
 
 app.post(
   '/api/skin/generate',
-  optionalAuthMiddleware,
+  requireAuthMiddleware,
   rateLimitMiddleware,
   async (req: AuthenticatedRequest, res: Response) => {
     try {
@@ -186,7 +186,7 @@ app.post(
 
 app.post(
   '/api/skin/edit',
-  optionalAuthMiddleware,
+  requireAuthMiddleware,
   rateLimitMiddleware,
   async (req: AuthenticatedRequest, res: Response) => {
     try {

@@ -25,3 +25,10 @@ export function formatFirebaseAuthError(
   }
   return rawMessage || 'Authentication failed. Please try again.';
 }
+
+export function getSkinCreationAuthError(isAuthenticated: boolean): string | null {
+  return isAuthenticated
+    ? null
+    : 'Sign in required: please log in with Google or email before creating or editing a skin.';
+}
+
